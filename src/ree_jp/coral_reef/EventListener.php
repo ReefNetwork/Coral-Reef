@@ -392,7 +392,7 @@ class EventListener implements Listener
             $nbt = $item->getNamedTag();
             $xuid = $nbt->getString("owner", $p->getXuid());
 
-            $renewItem = SpecialItemService::getRenewItem($xuid, $nbt->getString(ReefItems::REEF_SP_ITEM, "unknown"), $item->getMeta(), $item->getCount(),
+            $renewItem = SpecialItemService::getRenewItem($xuid, $nbt->getString(ReefItems::REEF_SP_ITEM, "unknown"), (method_exists($item, 'getMeta') ? $item->getMeta() : 0), $item->getCount(),
                 $this->accountStore);
             if (!is_null($renewItem) && !$item->equals($renewItem)) {
                 $p->getInventory()->setItem($slot, $renewItem->setCount($item->getCount()));
