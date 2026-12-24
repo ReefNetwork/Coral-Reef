@@ -37,6 +37,9 @@ use pocketmine\event\player\PlayerGameModeChangeEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemConsumeEvent;
 use pocketmine\event\player\PlayerItemUseEvent;
+use pocketmine\event\server\DataPacketReceiveEvent;
+use pocketmine\network\mcpe\protocol\BlockActorDataPacket;
+use pocketmine\network\mcpe\protocol\types\CacheableNbt;
 use pocketmine\inventory\ArmorInventory;
 use pocketmine\item\ItemIds;
 use pocketmine\nbt\tag\CompoundTag;
@@ -353,6 +356,42 @@ class EventListener implements Listener
         }
     }
 
+
+    /**
+     * 看板の文字書き換えを保護する。
+     * クライアントは右クリックで編集UIを開けてしまい、確定時に BlockActorData が飛んでくるので、
+     * 保護下ではパケットを落として元の文字を送り直す。
+     * @priority LOWEST
+     */
+    public function onSignEdit(DataPacketReceiveEvent $ev): void
+    {
+        $packet = $ev->getPacket();
+        if (!($packet instanceof BlockActorDataPacket)) return;
+        $player = $ev->getOrigin()->getPlayer();
+        if ($player === null) return;
+
+        $pos = $packet->blockPosition;
+        $world = $player->getWorld();
+        if ($pos->getY() < -64 || $pos->getY() > 320) return;
+        $block = $world->getBlockAt($pos->getX(), $pos->getY(), $pos->getZ());
+        if (!($block instanceof BaseSign)) return;
+
+        // ロビー系ワールドは建築と同じルール（OP かつ クリエイティブのみ可）、それ以外は土地保護で判定
+        if (in_array($world->getFolderName(), LandService::LOBBY_WORLD, true)) {
+            $blocked = !(AccountService::isOp($player) && $player->isCreative());
+        } else {
+            $blocked = LandService::protect($this->landStore, $this->accountStore, $player, $block->getPosition(), null, true);
+        }
+
+        if ($blocked) {
+            $ev->cancel();
+            $tile = $world->getTileAt($pos->getX(), $pos->getY(), $pos->getZ());
+            if ($tile !== null) {
+                $player->getNetworkSession()->sendDataPacket(BlockActorDataPacket::create($pos, new CacheableNbt($tile->saveNbt())));
+            }
+            $player->sendPopup(in_array($world->getFolderName(), LandService::LOBBY_WORLD, true) ? "§cロビーでは看板を編集できません" : "§cこの土地は保護されているため看板を編集できません");
+        }
+    }
 
     public function onDrop(PlayerDropItemEvent $ev): void
     {
