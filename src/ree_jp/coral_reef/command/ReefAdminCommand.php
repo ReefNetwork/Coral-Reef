@@ -16,8 +16,7 @@ class ReefAdminCommand extends Command implements PluginOwned
 
     public function __construct(private Plugin $owner, private RepositoryPool $pool, private StoreHouse $store)
     {
-        parent::__construct("reef-admin");
-        $this->setUsage("for admin");
+        parent::__construct("reef-admin", "OP用サーバー管理ツール", "/reef-admin [プレイヤー名]", ["reef-a", "ra"]);
         $this->setPermission("coral_reef.command.reef_admin");
     }
 
@@ -28,6 +27,14 @@ class ReefAdminCommand extends Command implements PluginOwned
             return;
         }
         if (!$this->testPermission($sender)) return;
+
+        if (isset($args[0])) {
+            $name = implode(" ", $args);
+            if (!ReefAdminForm::sendUserFormByName($this->pool, $this->store, $sender, $name)) {
+                $sender->sendMessage("§c{$name} さんは見つかりませんでした");
+            }
+            return;
+        }
         ReefAdminForm::sendForm($this->pool, $this->store, $sender);
     }
 
