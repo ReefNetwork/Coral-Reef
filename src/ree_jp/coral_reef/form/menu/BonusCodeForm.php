@@ -17,8 +17,12 @@ use bbo51dog\bboform\form\ClosureCustomForm;
 use Closure;
 use pocketmine\player\Player;
 use pocketmine\utils\TextFormat;
+use ree_jp\coral_reef\account\AccountService;
+use ree_jp\coral_reef\CoralReefPlugin;
 use ree_jp\coral_reef\gatya\GatyaManager;
+use ree_jp\coral_reef\sql\model\LogData;
 use ree_jp\coral_reef\sql\mysql\SQLRepository;
+use ree_jp\coral_reef\sql\repo\LogRepository;
 use ree_jp\coral_reef\sql\SQLConst;
 
 class BonusCodeForm
@@ -52,9 +56,10 @@ class BonusCodeForm
                     GatyaManager::addTicket($repo, $p->getXuid(), SQLConst::TICKETS_NORMAL, 1);
                 });
                 break;
-            case "discord-2000":
+            case "2024":
                 self::useCode($repo, $p, $code, function () use ($repo, $p): void {
-                    $p->sendMessage(TextFormat::AQUA . "ガチャチケットを" . TextFormat::RED . "20枚" . TextFormat::AQUA . "受け取りました");
+                    $p->sendMessage(AccountService::colorFullText("ハッピーニューイヤー!!!!!"));
+                    $p->sendMessage(TextFormat::AQUA . "ガチャチケットを" . TextFormat::RED . "10枚" . TextFormat::AQUA . "受け取りました");
                     GatyaManager::addTicket($repo, $p->getXuid(), SQLConst::TICKETS_NORMAL, 20);
                 });
                 break;
@@ -72,7 +77,9 @@ class BonusCodeForm
                 return;
             }
             $repo->setValue($p->getXuid(), SQLConst::TYPE_BONUS, $code, SQLConst::COMPLETE, function () use ($repo, $func, $code, $p): void {
-                $repo->addLog($p->getXuid(), SQLConst::LOG_BONUS, $code, SQLConst::COMPLETE, SQLConst::NOW_TIME, null, null);
+                /** @var LogRepository $repo */
+                $repo = CoralReefPlugin::$plugin->pool->get(LogRepository::class);
+                $repo->addLog(LogData::create($p->getXuid(), SQLConst::LOG_BONUS, $code, SQLConst::COMPLETE));
                 $func();
             });
         }, function () use ($p): void {

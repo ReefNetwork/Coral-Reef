@@ -26,7 +26,7 @@ class RejectCommand extends Command implements PluginOwned
     public function __construct(private Plugin $owner, private StoreHouse $store)
     {
         parent::__construct("reject", "プレイヤーからのテレポートを拒否します", null, ["rej"]);
-        //$this->setPermission("coral_reef.command.menu"); 権限はymlも変えないとだからとりあえず消す
+        $this->setPermission("coral_reef.command.reject");
     }
 
     public function execute(CommandSender $sender, string $commandLabel, array $args): void

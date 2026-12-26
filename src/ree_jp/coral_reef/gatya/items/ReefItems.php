@@ -15,10 +15,12 @@ use pocketmine\inventory\CreativeInventory;
 use pocketmine\item\enchantment\EnchantmentInstance;
 use pocketmine\item\enchantment\VanillaEnchantments;
 use pocketmine\item\Item;
-use pocketmine\item\ItemFactory;
+use pocketmine\item\StringToItemParser;
+use pocketmine\utils\AssumptionFailedError;
 use pocketmine\item\VanillaItems;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\utils\TextFormat;
+use ree_jp\coral_reef\gatya\items\event\AtomicReefItem;
 use ree_jp\coral_reef\gatya\items\event\Christmas2021ReefItems;
 use ree_jp\coral_reef\gatya\items\event\HalloweenNightItems;
 use ree_jp\coral_reef\gatya\items\event\HalloweenPartyItems;
@@ -45,7 +47,7 @@ class ReefItems
     {
         switch ($type) {
             case self::PICKAXE:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::REEF_PICKAXE);
+                $item = StringToItemParser::getInstance()->parse("reef_pickaxe") ?? throw new AssumptionFailedError("Custom item reef_pickaxe is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::PICKAXE);
                 $item->setNamedTag($nbt);
@@ -54,7 +56,7 @@ class ReefItems
                 $item->addEnchantment(new EnchantmentInstance(VanillaEnchantments::SILK_TOUCH(), 10));
                 break;
             case self::SHOVEL:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::REEF_SHOVEL);
+                $item = StringToItemParser::getInstance()->parse("reef_shovel") ?? throw new AssumptionFailedError("Custom item reef_shovel is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::SHOVEL);
                 $item->setNamedTag($nbt);
@@ -63,7 +65,7 @@ class ReefItems
                 $item->addEnchantment(new EnchantmentInstance(VanillaEnchantments::SILK_TOUCH(), 10));
                 break;
             case self::AXE:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::REEF_AXE);
+                $item = StringToItemParser::getInstance()->parse("reef_axe") ?? throw new AssumptionFailedError("Custom item reef_axe is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::AXE);
                 $nbt->setByte(TreeBreakService::TREE_CUT, 1);
@@ -74,7 +76,7 @@ class ReefItems
                 $item->setLore(["スキル発動時:木を一括破壊します"]);
                 break;
             case self::HOE:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::REEF_HOE);
+                $item = StringToItemParser::getInstance()->parse("reef_hoe") ?? throw new AssumptionFailedError("Custom item reef_hoe is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::HOE);
                 $item->setNamedTag($nbt);
@@ -83,7 +85,7 @@ class ReefItems
                 $item->addEnchantment(new EnchantmentInstance(VanillaEnchantments::SILK_TOUCH(), 10));
                 break;
             case self::SWORD:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::REEF_SWORD);
+                $item = StringToItemParser::getInstance()->parse("reef_sword") ?? throw new AssumptionFailedError("Custom item reef_sword is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::SWORD);
                 $item->setNamedTag($nbt);
@@ -175,5 +177,6 @@ class ReefItems
         HalloweenNightItems::registerItems();
         HalloweenPartyItems::registerItems();
         SnowCandyItem::registerItems();
+        AtomicReefItem::registerItems();
     }
 }

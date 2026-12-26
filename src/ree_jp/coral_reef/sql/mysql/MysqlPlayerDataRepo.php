@@ -15,7 +15,7 @@ use Generator;
 use ree_jp\coral_reef\sql\model\PlayerData;
 use ree_jp\coral_reef\sql\repo\PlayerRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class MysqlPlayerDataRepo implements PlayerRepository
 {
@@ -38,8 +38,8 @@ class MysqlPlayerDataRepo implements PlayerRepository
     {
         yield from Await::promise(
             fn($resolve, $reject) => $this->pool->getConnection()->executeInsert("coral_reef.player_data.set", ["xuid" => intval($data->xuid),
-                "inv" => json_encode($data->inv), "armor_inv" => json_encode($data->armorInv), "off_hand_inv" => json_encode($data->offHandInv),
-                "ender_inv" => json_encode($data->enderInv), "effect" => PlayerData::effectToJson($data->effects), "health" => $data->health,
+                "inv" => PlayerData::itemsToJson($data->inv), "armor_inv" => PlayerData::itemsToJson($data->armorInv), "off_hand_inv" => PlayerData::itemsToJson($data->offHandInv),
+                "ender_inv" => PlayerData::itemsToJson($data->enderInv), "effect" => PlayerData::effectToJson($data->effects), "health" => $data->health,
                 "hunger" => $data->hunger, "xp" => $data->xp], $resolve, $reject));
     }
 

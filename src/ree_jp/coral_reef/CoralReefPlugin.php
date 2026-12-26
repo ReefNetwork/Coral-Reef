@@ -11,9 +11,10 @@
 
 namespace ree_jp\coral_reef;
 
-use muqsit\invmenu\InvMenuHandler;
+use ree_jp\coral_reef\libs\muqsit\invmenu\InvMenuHandler;
 use pocketmine\block\Block;
 use pocketmine\block\VanillaBlocks;
+use pocketmine\crafting\ExactRecipeIngredient;
 use pocketmine\crafting\ShapedRecipe;
 use pocketmine\item\Item;
 use pocketmine\item\VanillaItems;
@@ -46,12 +47,14 @@ use ree_jp\coral_reef\quest\QuestListener;
 use ree_jp\coral_reef\session\SessionStore;
 use ree_jp\coral_reef\shop\ShopStore;
 use ree_jp\coral_reef\sql\mysql\MysqlLandRepo;
+use ree_jp\coral_reef\sql\mysql\MysqlLogRepo;
 use ree_jp\coral_reef\sql\mysql\MysqlPlayerDataRepo;
 use ree_jp\coral_reef\sql\mysql\MysqlSessionRepo;
 use ree_jp\coral_reef\sql\mysql\MysqlUserRepo;
 use ree_jp\coral_reef\sql\mysql\MysqlWarpRepo;
 use ree_jp\coral_reef\sql\mysql\SQLRepository;
 use ree_jp\coral_reef\sql\repo\LandRepository;
+use ree_jp\coral_reef\sql\repo\LogRepository;
 use ree_jp\coral_reef\sql\repo\PlayerRepository;
 use ree_jp\coral_reef\sql\repo\SessionRepository;
 use ree_jp\coral_reef\sql\repo\UserRepository;
@@ -62,7 +65,7 @@ use ree_jp\coral_reef\task\EffectTask;
 use ree_jp\coral_reef\task\SendServerTipTask;
 use ree_jp\coral_reef\task\ServerUpdateTask;
 use ree_jp\reef_edge\ReefEdgePlugin;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 use function Sentry\init;
 
 class CoralReefPlugin extends PluginBase
@@ -87,7 +90,11 @@ class CoralReefPlugin extends PluginBase
 
     public function onEnable(): void
     {
-        init(['dsn' => 'https://772a7ddfbb0c46daaa7dabc84aeb0a47@o4505456948543488.ingest.sentry.io/4505456951296000']);
+        // sentry/sdk is not bundled in this build (debug deployments should not report to the
+        // production Sentry project anyway); guard so startup doesn't crash if it's absent.
+        if (function_exists('Sentry\\init')) {
+            init(['dsn' => 'https://772a7ddfbb0c46daaa7dabc84aeb0a47@o4505456948543488.ingest.sentry.io/4505456951296000']);
+        }
 
         self::$serverID = $this->getConfig()->get(ConfigConst::SERVER_NAME);
         self::$serverDisplay = $this->getConfig()->get(ConfigConst::SERVER);
@@ -126,7 +133,6 @@ class CoralReefPlugin extends PluginBase
         }
         Await::g2c($accountStore->updateUserNameList($this->pool));
         ReefItems::registerAll();
-        CustomItemService::registerAll();
         $this->pluginInformation();
     }
 
@@ -188,7 +194,7 @@ class CoralReefPlugin extends PluginBase
         $this->getScheduler()->scheduleRepeatingTask(new ServerUpdateTask($this->sqlRepo), 200);
         $this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function (): void {
             foreach (Server::getInstance()->getOnlinePlayers() as $p) {
-                ScoreBoardService::sendScoreBoard($this->store, $p);
+                ScoreBoardService::sendScoreBoard($p);
                 AccountService::updateBossBar($p);
             }
         }), 15);
@@ -209,8 +215,9 @@ class CoralReefPlugin extends PluginBase
     private function oreRecipe(Block $ore, Item $result): void
     {
         $result->setCount(8);
-        $this->getServer()->getCraftingManager()->registerShapedRecipe(new ShapedRecipe(["AAA", "ABA", "AAA"], ["A" => $ore, "B" => VanillaItems::COAL()], [$result]));
-        $this->getServer()->getCraftingManager()->registerShapedRecipe(new ShapedRecipe(["AAA", "ABA", "AAA"], ["A" => $ore, "B" => VanillaItems::CHARCOAL()], [$result]));
+        $oreIngredient = new ExactRecipeIngredient($ore->asItem()->setCount(1));
+        $this->getServer()->getCraftingManager()->registerShapedRecipe(new ShapedRecipe(["AAA", "ABA", "AAA"], ["A" => $oreIngredient, "B" => new ExactRecipeIngredient(VanillaItems::COAL()->setCount(1))], [$result]));
+        $this->getServer()->getCraftingManager()->registerShapedRecipe(new ShapedRecipe(["AAA", "ABA", "AAA"], ["A" => $oreIngredient, "B" => new ExactRecipeIngredient(VanillaItems::CHARCOAL()->setCount(1))], [$result]));
     }
 
     private function loadWorlds(): void
@@ -243,6 +250,7 @@ class CoralReefPlugin extends PluginBase
         $this->pool->register(new MysqlWarpRepo($this->pool, $isInit), WarpRepository::class);
         $this->pool->register(new MysqlLandRepo($this->pool, $isInit), LandRepository::class);
         $this->pool->register(new MysqlSessionRepo($this->pool, $isInit), SessionRepository::class);
+        $this->pool->register(new MysqlLogRepo($this->pool, $isInit), LogRepository::class);
         $this->pool->getConnection()->waitAll();
         $this->getLogger()->info("[SQL] 完了しました");
     }

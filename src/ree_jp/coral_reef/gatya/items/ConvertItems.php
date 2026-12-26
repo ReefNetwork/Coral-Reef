@@ -14,6 +14,7 @@ namespace ree_jp\coral_reef\gatya\items;
 use pocketmine\inventory\CreativeInventory;
 use pocketmine\item\enchantment\EnchantmentInstance;
 use pocketmine\item\enchantment\VanillaEnchantments;
+use pocketmine\block\utils\DyeColor;
 use pocketmine\item\Item;
 use pocketmine\item\VanillaItems;
 use pocketmine\nbt\tag\CompoundTag;
@@ -101,7 +102,7 @@ class ConvertItems extends ReefItems
                 $item->setLore(["このかけらを10個集めるとノーマルガチャチケットを受け取れます"]);
                 break;
             case self::HERBICIDE:
-                $item = VanillaItems::LIME_DYE();
+                $item = VanillaItems::DYE()->setColor(DyeColor::LIME());
 
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::HERBICIDE);

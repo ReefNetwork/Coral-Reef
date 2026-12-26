@@ -22,8 +22,8 @@ use ree_jp\coral_reef\sql\repo\UserRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
 use ree_jp\reef_edge\ReefEdgePlugin;
 use ree_jp\reef_edge\socket\SocketService;
-use SOFe\AwaitGenerator\Await;
-use SOFe\AwaitGenerator\AwaitException;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\AwaitException;
 
 class RankingForm
 {

@@ -39,7 +39,7 @@ class ItemShopService
                         $p->getInventory()->addItem($item);
                     } else {
                         try {
-                            \ree_jp\stackStorage\api\StackStorageAPI::$instance->add($p->getXuid(), $item);
+                            \ree_jp\stackstorage\api\StackStorageAPI::$instance->add($p->getXuid(), $item);
                             $isNoInv = false | $isStorage;
                         } catch (Throwable) {
                             $p->sendMessage("ストレージにアクセスできなかったためアイテムをドロップしました");

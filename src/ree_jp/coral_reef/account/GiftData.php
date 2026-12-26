@@ -38,18 +38,35 @@ class GiftData
         foreach ($items as $item) {
             if ($item instanceof Item) {
                 $checkItem = $item;
-                $item = json_encode($item);
+                $item = self::itemToJson($item);
             } else {
                 $checkItem = ItemService::jsonToItem($item);
             }
             foreach ($this->items as $key => $jsonItem) {
-                $storeItem = Item::jsonDeserialize(json_decode($jsonItem, true));
+                $storeItem = self::itemFromJson($jsonItem);
                 if ($checkItem->equals($storeItem)) {
-                    $this->items[$key] = json_encode($storeItem->setCount($storeItem->getCount() + $checkItem->getCount()));
+                    $this->items[$key] = self::itemToJson($storeItem->setCount($storeItem->getCount() + $checkItem->getCount()));
                     continue 2;
                 }
             }
             $this->items[] = $item;
+        }
+    }
+
+    // Reef: Item::jsonSerialize()/jsonDeserialize() were removed in PM5. New data is
+    // stored via StackStorage's ItemService (NBT-based JSON), with a fallback to
+    // Item::legacyJsonDeserialize() so gifts saved by the old PM4-era code still load.
+    private static function itemToJson(Item $item): string
+    {
+        return ItemService::itemToJson($item);
+    }
+
+    private static function itemFromJson(string $json): Item
+    {
+        try {
+            return ItemService::jsonToItem($json);
+        } catch (\Throwable) {
+            return Item::legacyJsonDeserialize(json_decode($json, true));
         }
     }
 
@@ -68,21 +85,21 @@ class GiftData
     {
         $items = [];
         foreach ($this->items as $jsonItem) {
-            $items[] = Item::jsonDeserialize(json_decode($jsonItem, true));
+            $items[] = self::itemFromJson($jsonItem);
         }
         return $items;
     }
 
     public function isMarkReceived($item): bool
     {
-        if ($item instanceof Item) $item = json_encode($item);
+        if ($item instanceof Item) $item = self::itemToJson($item);
         if (!is_string($item)) return false;
         return in_array($item, $this->receivedItems);
     }
 
     public function markReceived(Item $item): bool
     {
-        $jsonItem = json_encode($item);
+        $jsonItem = self::itemToJson($item);
         if ($this->isMarkReceived($jsonItem)) return false;
 
         $this->receivedItems[] = $jsonItem;

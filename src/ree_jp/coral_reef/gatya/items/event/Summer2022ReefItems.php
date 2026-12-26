@@ -16,9 +16,9 @@ use pocketmine\item\Durable;
 use pocketmine\item\enchantment\EnchantmentInstance;
 use pocketmine\item\enchantment\VanillaEnchantments;
 use pocketmine\item\Item;
-use pocketmine\item\ItemFactory;
+use pocketmine\item\StringToItemParser;
+use pocketmine\utils\AssumptionFailedError;
 use pocketmine\utils\TextFormat;
-use ree_jp\coral_reef\gatya\items\CustomItemIDs;
 use ree_jp\coral_reef\gatya\items\ReefItems;
 use ree_jp\coral_reef\skill\TreeBreakService;
 
@@ -40,7 +40,7 @@ class Summer2022ReefItems extends ReefItems
     {
         switch ($type) {
             case self::PICKAXE:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::SUMMER_2022_PICKAXE);
+                $item = StringToItemParser::getInstance()->parse("reef_seichi_2022summer_pickaxe") ?? throw new AssumptionFailedError("Custom item reef_seichi_2022summer_pickaxe is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::PICKAXE);
                 $item->setNamedTag($nbt);
@@ -50,7 +50,7 @@ class Summer2022ReefItems extends ReefItems
                 $item->addEnchantment(new EnchantmentInstance(VanillaEnchantments::SILK_TOUCH(), 10));
                 break;
             case self::SHOVEL:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::SUMMER_2022_SHOVEL);
+                $item = StringToItemParser::getInstance()->parse("reef_seichi_2022summer_shovel") ?? throw new AssumptionFailedError("Custom item reef_seichi_2022summer_shovel is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::SHOVEL);
                 $item->setNamedTag($nbt);
@@ -60,7 +60,7 @@ class Summer2022ReefItems extends ReefItems
                 $item->addEnchantment(new EnchantmentInstance(VanillaEnchantments::SILK_TOUCH(), 10));
                 break;
             case self::AXE:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::SUMMER_2022_AXE);
+                $item = StringToItemParser::getInstance()->parse("reef_seichi_2022summer_axe") ?? throw new AssumptionFailedError("Custom item reef_seichi_2022summer_axe is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::AXE);
                 $nbt->setByte(TreeBreakService::TREE_CUT, 1);
@@ -72,7 +72,7 @@ class Summer2022ReefItems extends ReefItems
                 $item->setLore(["スキル発動時:木を一括破壊します"]);
                 break;
             case self::HOE:
-                $item = ItemFactory::getInstance()->get(CustomItemIDs::SUMMER_2022_HOE);
+                $item = StringToItemParser::getInstance()->parse("reef_seichi_2022summer_hoe") ?? throw new AssumptionFailedError("Custom item reef_seichi_2022summer_hoe is not registered");
                 $nbt = $item->getNamedTag();
                 $nbt->setString(self::REEF_SP_ITEM, self::HOE);
                 $item->setNamedTag($nbt);

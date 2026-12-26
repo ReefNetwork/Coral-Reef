@@ -17,7 +17,7 @@ use ree_jp\coral_reef\sql\model\BlockStatisticsModel;
 use ree_jp\coral_reef\sql\repo\SessionRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
 use ree_jp\coral_reef\sql\SQLConst;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class MysqlSessionRepo implements SessionRepository
 {

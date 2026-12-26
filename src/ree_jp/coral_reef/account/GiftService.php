@@ -13,7 +13,7 @@ namespace ree_jp\coral_reef\account;
 
 use Closure;
 use pocketmine\Server;
-use poggit\libasynql\SqlError;
+use ree_jp\coral_reef\libs\poggit\libasynql\SqlError;
 use ree_jp\coral_reef\sql\mysql\SQLRepository;
 use ree_jp\coral_reef\sql\SQLConst;
 

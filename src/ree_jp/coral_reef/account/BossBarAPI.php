@@ -58,12 +58,12 @@ class BossBarAPI
                 $this->id[$channel], EntityIds::SLIME, $player->getPosition(),
                 null, 0.0, 0.0, 0.0, 0.0,
                 [new Attribute(\pocketmine\entity\Attribute::HEALTH, 0.0, 100.0, 100.0, 100.0, [])],
-                $metadata->getAll(), new PropertySyncData([], []), []
+                $metadata->getAll(), new PropertySyncData([], []), [], null
             );
             $network->sendDataPacket($pk);
         }
         $pk = BossEventPacket::show($this->id[$channel], $title, $percent);
-        $pk->color = $color;
+        $pk->color = \pocketmine\network\mcpe\protocol\types\BossBarColor::from($color);
         $network->sendDataPacket($pk);
     }
 

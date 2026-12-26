@@ -18,7 +18,7 @@ use ree_jp\coral_reef\form\PageViewForm;
 use ree_jp\coral_reef\sql\model\BlockStatisticsModel;
 use ree_jp\coral_reef\sql\repo\SessionRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class DigRankingForm
 {

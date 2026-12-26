@@ -13,6 +13,7 @@ namespace ree_jp\coral_reef\skill;
 
 use pocketmine\block\Air;
 use pocketmine\block\Block;
+use pocketmine\block\RuntimeBlockStateRegistry;
 use pocketmine\block\Flowable;
 use pocketmine\block\Liquid;
 use pocketmine\block\utils\DyeColor;
@@ -115,7 +116,7 @@ class BreakService
             $aquaGlass->setColor(DyeColor::LIGHT_BLUE());
             return $aquaGlass;
         } else {
-            return BlockFactory::getInstance()->get($id, 0);
+            return RuntimeBlockStateRegistry::getInstance()->fromStateId($id);
         }
     }
 

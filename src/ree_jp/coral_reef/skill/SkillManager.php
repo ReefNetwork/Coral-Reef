@@ -92,8 +92,8 @@ class SkillManager
 //        if (!$store->hasValue($xuid, "event_ticket_cool_down")) {
 //            $store->setValue($xuid, "event_ticket_cool_down", 20 * 10);
 //            if (mt_rand(1, 33) === 1) {
-//                GatyaManager::addTicket($repo, $xuid, SQLConst::TICKETS_CHRISTMAS_2022, 1);
-//                $p->sendMessage("§cクリスマス§rガチャチケットを入手しました");
+//                GatyaManager::addTicket($repo, $xuid, SQLConst::TICKETS_SUMMER_2023, 1);
+//                $p->sendMessage("§9サマー§rガチャチケットを入手しました");
 //            }
 //        }
 

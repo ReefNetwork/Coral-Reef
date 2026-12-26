@@ -14,8 +14,9 @@ namespace ree_jp\coral_reef\form\item;
 use bbo51dog\bboform\element\Button;
 use bbo51dog\bboform\element\ClosureButton;
 use bbo51dog\bboform\form\ModalForm;
-use pocketmine\block\BlockLegacyIds;
+use pocketmine\block\Leaves;
 use pocketmine\block\VanillaBlocks;
+use pocketmine\block\Wood;
 use pocketmine\event\block\BlockBreakEvent;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\player\Player;
@@ -72,8 +73,9 @@ class HerbicideForm
                 for (; $relativeHeight >= -$height; --$relativeHeight) {
                     $check = $pos->add($x, $relativeHeight, $z);
                     $bl = $pos->getWorld()->getBlock($check);
-                    if (in_array($bl->getId(), [BlockLegacyIds::LEAVES, BlockLegacyIds::LEAVES2, BlockLegacyIds::LOG, BlockLegacyIds::LOG2,
-                        BlockLegacyIds::TALL_GRASS, BlockLegacyIds::POPPY])) {
+                    if ($bl instanceof Leaves || $bl instanceof Wood || in_array($bl->getTypeId(), [
+                        VanillaBlocks::TALL_GRASS()->getTypeId(), VanillaBlocks::POPPY()->getTypeId(),
+                    ], true)) {
                         $event = new BlockBreakEvent($p, $bl, $p->getInventory()->getItemInHand(), true);
                         $event->call();
                         if (!$event->isCancelled()) {

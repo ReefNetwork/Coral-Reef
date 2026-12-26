@@ -12,9 +12,9 @@
 namespace ree_jp\coral_reef\sql;
 
 use pocketmine\utils\Config;
-use poggit\libasynql\DataConnector;
-use poggit\libasynql\libasynql;
-use poggit\libasynql\SqlError;
+use ree_jp\coral_reef\libs\poggit\libasynql\DataConnector;
+use ree_jp\coral_reef\libs\poggit\libasynql\libasynql;
+use ree_jp\coral_reef\libs\poggit\libasynql\SqlError;
 use ree_jp\coral_reef\CoralReefPlugin;
 use ree_jp\coral_reef\sql\repo\Repository;
 use RuntimeException;

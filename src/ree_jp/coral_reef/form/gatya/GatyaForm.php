@@ -18,14 +18,18 @@ use bbo51dog\bboform\form\ClosureCustomForm;
 use bbo51dog\bboform\form\ModalForm;
 use bbo51dog\bboform\form\SimpleForm;
 use pocketmine\player\Player;
+use ree_jp\coral_reef\account\AccountStore;
+use ree_jp\coral_reef\account\KVConst;
+use ree_jp\coral_reef\gatya\event\AtomicReefGatya;
 use ree_jp\coral_reef\gatya\GatyaService;
 use ree_jp\coral_reef\gatya\NormalGatya;
 use ree_jp\coral_reef\sql\mysql\SQLRepository;
 use ree_jp\coral_reef\sql\SQLConst;
+use ree_jp\coral_reef\StoreHouse;
 
 class GatyaForm
 {
-    const NOW_GATYA = [SQLConst::LOG_GATYA];
+    const NOW_GATYA = [SQLConst::LOG_GATYA, SQLConst::LOG_GATYA_ATOMIC];
 
     static function sendForm(SQLRepository $repo, Player $p, string $gatyaType = null): void
     {
@@ -43,13 +47,11 @@ class GatyaForm
                 ->setTitle("[dynamic_seichi_gatya]$gatya_image")
                 ->setText(GatyaService::ticketName(GatyaService::GATYA[$gatyaType]["ticket"]) . ": $ticketCount 個")
                 ->addElements(
-                    new ClosureButton("[gatya_close]", null, function (): void {
-                    }),
                     new ClosureButton("[gatya_info]詳細", null, function () use ($gatyaType, $p) {
                         $p->getServer()->dispatchCommand($p, "exe-p wp-view post " . GatyaService::GATYA[$gatyaType]["details"]);
                     }),
-                    new ClosureButton("[gatya_info]履歴", null, function () use ($p, $repo) {
-                        GatyaHistoryForm::sendForm($p, $repo);
+                    new ClosureButton("[gatya_info]履歴", null, function () use ($p) {
+                        GatyaHistoryForm::sendForm($p);
                     }),
                     new ClosureButton("[gatya_run]ガチャを引く", null, function () use ($gatyaType, $p, $repo, $ticketCount): void {
                         self::sendGatyaNumberChoices($repo, $p, $gatyaType, $ticketCount);
@@ -78,7 +80,7 @@ class GatyaForm
         if ($tickets < $max) $max = $tickets;
         $amount = new Slider(GatyaService::GATYA[$gatyaType]["name"] . "を引く回数を選択してください", $min, $max, $min);
         $form = new ClosureCustomForm(function (Player $p) use ($repo, $tickets, $gatyaType, $amount): void {
-            self::sendGatyaConfirmForm($repo, $p, $gatyaType, $amount->getValue(), $tickets);
+            self::sendGatyaConfirmForm($repo, $p, $gatyaType, intval($amount->getValue()), $tickets);
         });
         $form->setTitle("Gatya")->addElements($amount);
         $p->sendForm($form);
@@ -96,13 +98,26 @@ class GatyaForm
                 "はい", null,
                 function (Player $p) use ($repo, $gatyaType, $num, $tickets) {
                     if ($tickets >= $num) {
+                        /** @var AccountStore $store */
+                        $store = StoreHouse::$instance->get(AccountStore::class);
+                        if ($store->hasValue($p->getXuid(), KVConst::GATYA_PROCESSING)) {
+                            $p->sendMessage("ガチャが終わるまでお待ちください");
+                            return;
+                        }
+                        $store->setValue($p->getXuid(), KVConst::GATYA_PROCESSING);
+
                         switch ($gatyaType) {
                             case SQLConst::LOG_GATYA:
-                                NormalGatya::gatya($repo, $p, $num);
+                                NormalGatya::gatya($p, $num);
+                                break;
+
+                            case SQLConst::LOG_GATYA_ATOMIC:
+                                AtomicReefGatya::gatya($p, $num);
                                 break;
 
                             default:
                                 $p->sendMessage("エラーが発生しました");
+                                $store->setValue($p->getXuid(), KVConst::GATYA_PROCESSING, 0);
                         }
                     } else {
                         $p->sendMessage('チケットが足りません');
@@ -116,8 +131,7 @@ class GatyaForm
                 }
             )
         );
-        $form->setTitle("Gatya -> Confirm")->setText("同時にガチャを引く行為は§c禁止§rです\n連続でガチャを引きたい場合は必ず全部引き終えてからガチャを引くようにお願いします\n"
-            . GatyaService::GATYA[$gatyaType]["name"] . "を$num 個消費してガチャを回しますか？\n$tickets -> $after");
+        $form->setTitle("Gatya -> Confirm")->setText(GatyaService::GATYA[$gatyaType]["name"] . "を$num 個消費してガチャを回しますか？\n$tickets -> $after");
         $p->sendForm($form);
     }
 }

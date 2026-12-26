@@ -12,18 +12,19 @@
 namespace ree_jp\coral_reef\item;
 
 use pocketmine\item\Item;
-use pocketmine\item\ItemFactory;
+use pocketmine\item\VanillaItems;
 
 class CustomItemService
 {
-    static function registerAll(): void
-    {
-        ItemFactory::getInstance()->register(new DocsBook(), true);
-    }
+    const DOCS_BOOK_TAG = "reef_docs_book";
 
-    static function get(int $id, int $meta): Item
+    static function get(): Item
     {
-        $item = ItemFactory::getInstance()->get($id, $meta);
-        return $item->setCustomName($item->getName());
+        $item = VanillaItems::BOOK();
+        $item->setCustomName("説明");
+        $nbt = $item->getNamedTag();
+        $nbt->setByte(self::DOCS_BOOK_TAG, 1);
+        $item->setNamedTag($nbt);
+        return $item;
     }
 }

@@ -16,7 +16,7 @@ use pocketmine\math\AxisAlignedBB;
 use ree_jp\coral_reef\land\LandData;
 use ree_jp\coral_reef\sql\repo\LandRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class MysqlLandRepo implements LandRepository
 {

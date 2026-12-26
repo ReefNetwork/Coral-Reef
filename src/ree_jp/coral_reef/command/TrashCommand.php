@@ -11,8 +11,8 @@
 
 namespace ree_jp\coral_reef\command;
 
-use muqsit\invmenu\InvMenu;
-use muqsit\invmenu\type\InvMenuTypeIds;
+use ree_jp\coral_reef\libs\muqsit\invmenu\InvMenu;
+use ree_jp\coral_reef\libs\muqsit\invmenu\type\InvMenuTypeIds;
 use pocketmine\command\Command;
 use pocketmine\command\CommandSender;
 use pocketmine\inventory\Inventory;
