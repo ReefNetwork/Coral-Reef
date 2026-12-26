@@ -37,6 +37,9 @@ use pocketmine\event\player\PlayerGameModeChangeEvent;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemConsumeEvent;
 use pocketmine\event\player\PlayerItemUseEvent;
+use pocketmine\event\server\DataPacketReceiveEvent;
+use pocketmine\network\mcpe\protocol\BlockActorDataPacket;
+use pocketmine\network\mcpe\protocol\types\CacheableNbt;
 use pocketmine\inventory\ArmorInventory;
 use pocketmine\item\VanillaItems;
 use pocketmine\nbt\tag\CompoundTag;
@@ -52,7 +55,8 @@ use ree_jp\coral_reef\form\item\HerbicideForm;
 use ree_jp\coral_reef\form\land\LandForm;
 use ree_jp\coral_reef\gatya\items\ReefItems;
 use ree_jp\coral_reef\gatya\items\SpecialItemService;
-use ree_jp\coral_reef\item\ClickItem;
+use ree_jp\coral_reef\form\item\DocsForm;
+use ree_jp\coral_reef\item\CustomItemService;
 use ree_jp\coral_reef\land\LandService;
 use ree_jp\coral_reef\land\LandStore;
 use ree_jp\coral_reef\session\SessionStore;
@@ -62,7 +66,7 @@ use ree_jp\coral_reef\sql\mysql\SQLRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
 use ree_jp\coral_reef\sql\SettingConst;
 use ree_jp\coral_reef\task\EffectTask;
-use ree_jp\stackStorage\api\StackStorageAPI;
+use ree_jp\stackstorage\api\StackStorageAPI;
 use Throwable;
 
 class EventListener implements Listener
@@ -183,8 +187,9 @@ class EventListener implements Listener
             return;
         }
 
-        foreach ($ev->getTransaction()->getBlocks() as $bl) {
-            if (LandService::protect($this->landStore, $this->accountStore, $p, $bl->getPosition(),
+        // 5.x BlockTransaction::getBlocks() yields [$x, $y, $z, $block] tuples, not Block objects.
+        foreach ($ev->getTransaction()->getBlocks() as [, , , $block]) {
+            if (LandService::protect($this->landStore, $this->accountStore, $p, $block->getPosition(),
                 "このワールドでブロックを設置することはできません", false, true)) {
                 $ev->cancel();
             }
@@ -268,6 +273,15 @@ class EventListener implements Listener
                     HerbicideForm::sendForm($this->accountStore, $p);
                 }
                 break;
+
+            case VanillaItems::BOOK()->getTypeId():
+                $nbt = $ev->getItem()->getNamedTag();
+                if ($nbt->getByte(CustomItemService::DOCS_BOOK_TAG, 0) === 1) {
+                    if ($this->accountStore->hasValue($xuid, 'form_cool_time')) break;
+                    $this->accountStore->setValue($xuid, 'form_cool_time', 10);
+                    DocsForm::sendForm($p);
+                }
+                break;
         }
     }
 
@@ -283,24 +297,27 @@ class EventListener implements Listener
             return;
         }
 
-        if ($item instanceof ClickItem) {
-            $item->active($p);
-        }
-
-        switch ($item->getId()) {
+        switch ($item->getTypeId()) {
             case VanillaItems::LAVA_BUCKET()->getTypeId():
             case VanillaItems::FLINT_AND_STEEL()->getTypeId():
                 $ev->cancel();
                 $p->kick(TextFormat::DARK_RED . "このアイテムは使用出来ません");
                 break;
 
-            case VanillaItems::CLOCK():
+            case VanillaItems::COMPASS()->getTypeId():
+                if ($this->accountStore->hasValue($xuid, "form_cool_time")) break;
+                $this->accountStore->setValue($xuid, "form_cool_time", 10);
+                $pos = $ev->getBlock()->getPosition();
+                Server::getInstance()->dispatchCommand($p, "block-log {$pos->getFloorX()} {$pos->getFloorY()} {$pos->getFloorZ()}");
+                break;
+
+            case VanillaItems::CLOCK()->getTypeId():
                 if ($p->isSneaking()) {
-                    if ($this->accountStore->hasValue($xuid, 'particle_cool_time')) return;
+                    if ($this->accountStore->hasValue($xuid, 'particle_cool_time')) break;
                     $this->accountStore->setValue($xuid, 'particle_cool_time', 20);
                     LandService::checkSpace($this->landStore, $p);
                 } else {
-                    if ($this->accountStore->hasValue($xuid, 'form_cool_time')) return;
+                    if ($this->accountStore->hasValue($xuid, 'form_cool_time')) break;
                     $this->accountStore->setValue($xuid, 'form_cool_time', 10);
                     LandForm::sendLandCreateAssistForm($this->pool, $this->store, $p, $ev->getBlock()->getPosition());
                 }
@@ -321,9 +338,10 @@ class EventListener implements Listener
         }
 
         if ($ev->getBlock() instanceof BaseSign) {
-            if ($this->accountStore->hasValue($xuid, 'form_cool_time')) return;
-            $this->accountStore->setValue($xuid, 'form_cool_time', 10);
-            ShopService::showShop($sqlRepo, $p, $this->shopStore, $ev->getBlock()->getPosition());
+            if (!$this->accountStore->hasValue($xuid, 'form_cool_time')) {
+                $this->accountStore->setValue($xuid, 'form_cool_time', 10);
+                ShopService::showShop($sqlRepo, $p, $this->shopStore, $ev->getBlock()->getPosition());
+            }
         }
         if (in_array($ev->getBlock()->getTypeId(),
             [VanillaBlocks::GRASS()->getTypeId(), VanillaBlocks::DIRT()->getTypeId(), VanillaBlocks::ITEM_FRAME()->getTypeId(), VanillaBlocks::CHEST()->getTypeId(), VanillaBlocks::LECTERN()->getTypeId()])) {
@@ -339,6 +357,42 @@ class EventListener implements Listener
         }
     }
 
+
+    /**
+     * 看板の文字書き換えを土地保護で止める。
+     * クライアントは右クリックで編集UIを開けてしまい、確定時に BlockActorData が飛んでくるので、
+     * 保護下ではパケットを落として元の文字を送り直す（＝勝手に書き換わらない）。
+     * @priority LOWEST
+     */
+    public function onSignEdit(DataPacketReceiveEvent $ev): void
+    {
+        $packet = $ev->getPacket();
+        if (!($packet instanceof BlockActorDataPacket)) return;
+        $player = $ev->getOrigin()->getPlayer();
+        if ($player === null) return;
+
+        $pos = $packet->blockPosition;
+        $world = $player->getWorld();
+        if ($pos->getY() < -64 || $pos->getY() > 320) return;
+        $block = $world->getBlockAt($pos->getX(), $pos->getY(), $pos->getZ());
+        if (!($block instanceof BaseSign)) return;
+
+        // ロビー系ワールドは建築と同じルール（OP かつ クリエイティブのみ可）、それ以外は土地保護で判定
+        if (in_array($world->getFolderName(), LandService::LOBBY_WORLD, true)) {
+            $blocked = !(AccountService::isOp($player) && $player->isCreative());
+        } else {
+            $blocked = LandService::protect($this->landStore, $this->accountStore, $player, $block->getPosition(), null, true);
+        }
+
+        if ($blocked) {
+            $ev->cancel();
+            $tile = $world->getTileAt($pos->getX(), $pos->getY(), $pos->getZ());
+            if ($tile !== null) {
+                $player->getNetworkSession()->sendDataPacket(BlockActorDataPacket::create($pos, new CacheableNbt($tile->saveNbt())));
+            }
+            $player->sendPopup(in_array($world->getFolderName(), LandService::LOBBY_WORLD, true) ? "§cロビーでは看板を編集できません" : "§cこの土地は保護されているため看板を編集できません");
+        }
+    }
 
     public function onDrop(PlayerDropItemEvent $ev): void
     {
@@ -392,7 +446,7 @@ class EventListener implements Listener
             $nbt = $item->getNamedTag();
             $xuid = $nbt->getString("owner", $p->getXuid());
 
-            $renewItem = SpecialItemService::getRenewItem($xuid, $nbt->getString(ReefItems::REEF_SP_ITEM, "unknown"), $item->getMeta(), $item->getCount(),
+            $renewItem = SpecialItemService::getRenewItem($xuid, $nbt->getString(ReefItems::REEF_SP_ITEM, "unknown"), (method_exists($item, 'getMeta') ? $item->getMeta() : 0), $item->getCount(),
                 $this->accountStore);
             if (!is_null($renewItem) && !$item->equals($renewItem)) {
                 $p->getInventory()->setItem($slot, $renewItem->setCount($item->getCount()));

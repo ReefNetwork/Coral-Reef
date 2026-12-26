@@ -20,7 +20,7 @@ use pocketmine\player\Player;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\Server;
 use pocketmine\world\Position;
-use poggit\libasynql\SqlError;
+use ree_jp\coral_reef\libs\poggit\libasynql\SqlError;
 use ree_jp\coral_reef\CoralReefPlugin;
 use ree_jp\coral_reef\land\LandStore;
 use ree_jp\coral_reef\money\MoneyCache;
@@ -36,10 +36,12 @@ use ree_jp\coral_reef\sql\SettingConst;
 use ree_jp\coral_reef\sql\SQLConst;
 use ree_jp\coral_reef\StoreHouse;
 use ree_jp\coral_reef\task\ServerUpdateTask;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class AccountService
 {
+    const color = [1, 2, 3, 4, 5, 6, 7, 8, 9, "a", "b", "c", "d", "e", "f", "g", "l", "o"];
+
     const STOP_FLY_WORLD = array("lobby", "shop");
 
     static function userJoin(SQLRepository $repo, AccountStore $store, Player $p): void
@@ -170,7 +172,12 @@ class AccountService
             $p->sendMessage('ワールドが見つかりませんでした');
         } else {
             if (is_null($pos)) {
-                $pos = $world->getSafeSpawn();
+                try{
+                    $pos = $world->getSafeSpawn();
+                }catch(\pocketmine\world\WorldException){
+                    $p->sendMessage('このワールドはまだ準備できていません（地形未生成）');
+                    return;
+                }
             } else {
                 $pos = Position::fromObject($pos, $world);
             }
@@ -207,10 +214,10 @@ class AccountService
         if (isset(Experiment::LEVEL_EXPERIMENT[$user->level])) {
             $oldLevelExp = Experiment::LEVEL_EXPERIMENT[$user->level];
             $percent = round(($user->experience - $oldLevelExp) / ($user->experience + $user->necessaryExperience - $oldLevelExp), 5);
-            BossBarAPI::getInstance()->setTitle($p, "レベルアップまで $user->necessaryExperience 経験値", $p->getId());
+            BossBarAPI::getInstance()->setTitle($p, "レベル:" . $user->level . "   レベルアップまで $user->necessaryExperience 経験値", $p->getId());
             BossBarAPI::getInstance()->setPercent($p, $percent, $p->getId());
         } else {
-            BossBarAPI::getInstance()->setTitle($p, "レベル上限", $p->getId());
+            BossBarAPI::getInstance()->setTitle($p, "レベル:" . $user->level . "    レベル上限", $p->getId());
             BossBarAPI::getInstance()->setPercent($p, 1, $p->getId());
         }
     }
@@ -218,5 +225,14 @@ class AccountService
     static function autoSaveWarpName(): string
     {
         return "[auto-save]" . CoralReefPlugin::$serverID;
+    }
+
+    static function colorFullText(string $text): string
+    {
+        $result = "";
+        for ($i = 0; $i < strlen($text); $i++) {
+            $result .= "§" . self::color[mt_rand(0, 17)] . $text[$i] . "§r";
+        }
+        return $result;
     }
 }

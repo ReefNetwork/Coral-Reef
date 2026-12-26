@@ -25,6 +25,7 @@ class ReefFormCommand extends Command implements PluginOwned
     public function __construct(private Plugin $owner, private RepositoryPool $pool, private StoreHouse $store)
     {
         parent::__construct("reef-form", "reef form command");
+        $this->setPermission("coral_reef.command.reef_form");
     }
 
     public function execute(CommandSender $sender, string $commandLabel, array $args): void

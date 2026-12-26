@@ -17,7 +17,7 @@ use ree_jp\coral_reef\account\UserAccount;
 use ree_jp\coral_reef\sql\model\LiteUserModel;
 use ree_jp\coral_reef\sql\repo\UserRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class MysqlUserRepo implements UserRepository
 {

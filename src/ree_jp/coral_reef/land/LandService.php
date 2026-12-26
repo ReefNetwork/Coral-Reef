@@ -28,7 +28,7 @@ use ree_jp\coral_reef\sql\repo\LandRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
 use ree_jp\coral_reef\sql\SQLConst;
 use ree_jp\coral_reef\StoreHouse;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class LandService
 {

@@ -3,7 +3,7 @@ main: ree_jp\coral_reef\CoralReefPlugin
 api: 5.0.0
 author: Ree-jp
 website: https://reef.ree-jp.net/
-version: 1.7.21
+version: 1.9.0
 depend:
   - ReefEdge
   - BboForm
@@ -15,6 +15,14 @@ permissions:
   coral_reef.command.block_log:
     default: true
   coral_reef.command.trash:
+    default: true
+  coral_reef.command.reef:
+    default: true
+  coral_reef.command.reef_form:
+    default: true
+  coral_reef.command.accept:
+    default: true
+  coral_reef.command.reject:
     default: true
   coral_reef.command.reef_admin:
     default: op

@@ -29,7 +29,7 @@ use ree_jp\coral_reef\quest\QuestListener;
 use ree_jp\coral_reef\sql\model\WarpPoint;
 use ree_jp\coral_reef\sql\repo\WarpRepository;
 use ree_jp\coral_reef\sql\RepositoryPool;
-use SOFe\AwaitGenerator\Await;
+use ree_jp\coral_reef\libs\SOFe\AwaitGenerator\Await;
 
 class MyWarpForm
 {

@@ -26,7 +26,7 @@ class AcceptCommand extends Command implements PluginOwned
     public function __construct(private Plugin $owner, private StoreHouse $store)
     {
         parent::__construct("accept", "プレイヤーからのテレポートを承諾します", null, ["acc"]);
-        //$this->setPermission("coral_reef.command.menu"); 権限はymlも変えないとだからとりあえず消す
+        $this->setPermission("coral_reef.command.accept");
     }
 
     public function execute(CommandSender $sender, string $commandLabel, array $args): void

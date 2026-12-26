@@ -44,8 +44,8 @@ class QuestManager
             self::addUserQuest($repo, $xuid, WeeklyAchieveQuest::ID, null);
 
             // 期間限定
-//            self::addUserQuest($repo, $xuid, Christmas2022DailyLogin::ID, null);
-//            self::addUserQuest($repo, $xuid, Christmas2022DailyDig::ID, null);
+//            self::addUserQuest($repo, $xuid, Summer2023DailyLogin::ID, null);
+//            self::addUserQuest($repo, $xuid, Summer2023DailyDig::ID, null);
 
             if ($func instanceof Closure) $func($rows);
         });
@@ -75,8 +75,8 @@ class QuestManager
             WeeklyAchieveQuest::ID => new WeeklyAchieveQuest($repo, $xuid, $value),
 
             // 期間限定
-//            Christmas2022DailyLogin::ID => new Christmas2022DailyLogin($repo, $xuid, $value),
-//            Christmas2022DailyDig::ID => new Christmas2022DailyDig($repo, $xuid, $value),
+//            Summer2023DailyLogin::ID => new Summer2023DailyLogin($repo, $xuid, $value),
+//            Summer2023DailyDig::ID => new Summer2023DailyDig($repo, $xuid, $value),
 
             default => null,
         };

@@ -11,7 +11,7 @@
 
 namespace ree_jp\coral_reef\gatya\items\event;
 
-use pocketmine\block\BlockLegacyIds;
+use pocketmine\block\VanillaBlocks;
 use pocketmine\inventory\CreativeInventory;
 use pocketmine\item\enchantment\EnchantmentInstance;
 use pocketmine\item\enchantment\VanillaEnchantments;
@@ -90,7 +90,7 @@ class Christmas2021ReefItems extends ReefItems
         $item->setLore($lore);
 
         $nbt = $item->getNamedTag();
-        $nbt->setInt("frozen_block", BlockLegacyIds::SNOW_BLOCK);
+        $nbt->setInt("frozen_block", VanillaBlocks::SNOW()->getStateId());
         $nbt->setString("owner", $xuid);
         $item->setNamedTag($nbt);
 

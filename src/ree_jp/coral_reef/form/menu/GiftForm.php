@@ -19,7 +19,7 @@ use ree_jp\coral_reef\account\AccountStore;
 use ree_jp\coral_reef\account\GiftData;
 use ree_jp\coral_reef\sql\mysql\SQLRepository;
 use ree_jp\coral_reef\sql\SQLConst;
-use ree_jp\stackStorage\api\StackStorageAPI;
+use ree_jp\stackstorage\api\StackStorageAPI;
 use Throwable;
 
 class GiftForm

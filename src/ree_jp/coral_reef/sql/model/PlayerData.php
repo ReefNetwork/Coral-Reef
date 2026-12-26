@@ -22,6 +22,7 @@ use ree_jp\coral_reef\account\AccountStore;
 use ree_jp\coral_reef\gatya\items\ReefItems;
 use ree_jp\coral_reef\gatya\items\SpecialItemService;
 use ree_jp\coral_reef\StoreHouse;
+use ree_jp\stackstorage\api\ItemService;
 
 class PlayerData
 {
@@ -60,7 +61,7 @@ class PlayerData
     {
         $nbt = $item->getNamedTag();
         $renewed = SpecialItemService::getRenewItem($nbt->getString("owner", $xuid), $nbt->getString(ReefItems::REEF_SP_ITEM, "unknown"),
-            $item->getMeta(), $item->getCount(), $store);
+            (method_exists($item, 'getMeta') ? $item->getMeta() : 0), $item->getCount(), $store);
         if ($renewed != null) return $renewed;
         return $item;
     }
@@ -75,10 +76,65 @@ class PlayerData
     {
         if ($json == null) return [];
         $content = [];
-        foreach (json_decode($json, true) as $slot => $item) {
-            $content[$slot] = Item::jsonDeserialize($item);
+        // MYU-TOLERANT: column may be double-encoded
+        $decoded = json_decode($json, true);
+        if (is_string($decoded)) { $decoded = json_decode($decoded, true); }
+        if (!is_array($decoded)) return [];
+        foreach ($decoded as $slot => $item) {
+            $content[$slot] = self::itemFromJson($item);
         }
         return $content;
+    }
+
+    /**
+     * @param Item[] $items
+     */
+    static function itemsToJson(array $items): string
+    {
+        $jsonBySlot = [];
+        foreach ($items as $slot => $item) {
+            $jsonBySlot[$slot] = ItemService::itemToJson($item);
+        }
+        return json_encode($jsonBySlot);
+    }
+
+    // Reef: Item::jsonSerialize()/jsonDeserialize() were removed in PM5. $item here is
+    // already json_decode()d once (an array), either StackStorage's NBT-based shape
+    // (re-encoded to a string for ItemService) or the old PM4-era shape (legacy fallback).
+    private static function dumpUnparsed(string $raw, string $why): void
+    {
+        try {
+            $dir = \pocketmine\Server::getInstance()->getDataPath() . 'plugin_data/CoralReef/';
+            @mkdir($dir, 0777, true);
+            @file_put_contents($dir . 'unparsed-items.jsonl',
+                date('c') . "\t" . $why . "\t" . $raw . "\n", FILE_APPEND);
+        } catch (\Throwable) {
+        }
+    }
+
+    private static function itemFromJson(array|string $item): Item
+    {
+        // MYU-TOLERANT: never throw here, an exception kills the whole server.
+        // Unparsable payloads are written to unparsed-items.jsonl before being dropped.
+        $raw = is_string($item) ? $item : json_encode($item);
+        if (is_string($item)) {
+            $decoded = json_decode($item, true);
+            if (!is_array($decoded)) {
+                self::dumpUnparsed($raw, 'not-json');
+                return \pocketmine\item\VanillaItems::AIR();
+            }
+            $item = $decoded;
+        }
+        try {
+            return ItemService::jsonToItem(json_encode($item));
+        } catch (\Throwable $e1) {
+            try {
+                return Item::legacyJsonDeserialize($item);
+            } catch (\Throwable $e2) {
+                self::dumpUnparsed($raw, 'unparsable:' . substr($e1->getMessage(), 0, 80));
+                return \pocketmine\item\VanillaItems::AIR();
+            }
+        }
     }
 
     static function jsonToEffect(?string $json): array

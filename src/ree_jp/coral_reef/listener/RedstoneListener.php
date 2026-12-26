@@ -16,7 +16,6 @@ use ree_jp\coral_reef\land\LandData;
 use ree_jp\coral_reef\land\LandService;
 use ree_jp\coral_reef\land\LandStore;
 use ree_jp\coral_reef\StoreHouse;
-use ree_jp\reef_stone\event\BlockRedstoneWirelessSignalUpdate;
 use tedo0627\redstonecircuit\event\BlockPistonExtendEvent;
 use tedo0627\redstonecircuit\event\BlockPistonRetractEvent;
 
@@ -26,17 +25,7 @@ class RedstoneListener implements Listener
     {
     }
 
-    public function onWireless(BlockRedstoneWirelessSignalUpdate $ev): void
-    {
-        /** @var LandStore $landStore */
-        $landStore = $this->store->get(LandStore::class);
-        $from = $ev->getBlock();
-        $target = $ev->getTarget();
-
-        if (!$this->check(LandService::getLand($landStore, $from->getPosition()), LandService::getLand($landStore, $target->getPosition()))) {
-            $ev->cancel();
-        }
-    }
+    // myu: ReefStone removed (breaks block registration on 5.53), so no wireless handler
 
     public function onPushPiston(BlockPistonExtendEvent $ev): void
     {
