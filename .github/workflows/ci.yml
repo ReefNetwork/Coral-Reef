@@ -1,0 +1,33 @@
+name: CI
+
+# ビルド確認だけ。デプロイはしない（配備は reef 上で手動 / みゅー2 が実施）。
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint
+        run: find src -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Build phar
+        run: |
+          php -d phar.readonly=0 build/make-phar.php
+          curl -fsSL https://cloud.ree-jp.net/s/qJTiJ8xZTDPa3xC/download -o build/libasynql.phar
+          curl -fsSL https://cloud.ree-jp.net/s/pSjYPZqdTNYbCoz/download -o build/InvMenu.phar
+          curl -fsSL https://cloud.ree-jp.net/s/TSQtqd7nS4r7q8W/download -o build/await-generator.phar
+          curl -fsSL https://cloud.ree-jp.net/s/AF8X3Gb3b8YBMpn/download -o build/bossbarapi.phar
+          for n in libasynql InvMenu await-generator bossbarapi; do
+            php -d phar.readonly=0 "build/$n.phar" ./build/CoralReef.phar 'ree_jp\coral_reef\libs\'
+          done
+          ls -la build/CoralReef.phar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoralReef
+          path: build/CoralReef.phar
