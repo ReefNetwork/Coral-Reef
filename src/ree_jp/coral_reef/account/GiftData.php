@@ -58,7 +58,13 @@ class GiftData
     // Item::legacyJsonDeserialize() so gifts saved by the old PM4-era code still load.
     private static function itemToJson(Item $item): string
     {
-        return ItemService::itemToJson($item);
+        $json = ItemService::itemToJson($item);
+        $count = $item->getCount();
+        if ($count <= 1) return $json;
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded) || !isset($decoded["Count"]["value"])) return $json;
+        $decoded["Count"]["value"] = min($count, max(1, $item->getMaxStackSize()));
+        return json_encode($decoded);
     }
 
     private static function itemFromJson(string $json): Item

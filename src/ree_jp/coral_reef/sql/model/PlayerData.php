@@ -93,9 +93,23 @@ class PlayerData
     {
         $jsonBySlot = [];
         foreach ($items as $slot => $item) {
-            $jsonBySlot[$slot] = ItemService::itemToJson($item);
+            $jsonBySlot[$slot] = self::itemToSlotJson($item);
         }
         return json_encode($jsonBySlot);
+    }
+
+    // Reef: ItemService::itemToJson() always canonicalises a stack to count=1 because StackStorage
+    // keys its rows by that JSON. Inventory slots need the real count, so write it back into the
+    // NBT "Count" tag (same shape as before -> older builds still read it correctly).
+    private static function itemToSlotJson(Item $item): string
+    {
+        $json = ItemService::itemToJson($item);
+        $count = $item->getCount();
+        if ($count <= 1) return $json;
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded) || !isset($decoded["Count"]["value"])) return $json;
+        $decoded["Count"]["value"] = min($count, max(1, $item->getMaxStackSize()));
+        return json_encode($decoded);
     }
 
     // Reef: Item::jsonSerialize()/jsonDeserialize() were removed in PM5. $item here is
