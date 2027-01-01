@@ -18,6 +18,7 @@ use Generator;
 use pocketmine\player\Player;
 use pocketmine\utils\TextFormat;
 use ree_jp\coral_reef\account\AccountStore;
+use ree_jp\coral_reef\CoralReefPlugin;
 use ree_jp\coral_reef\land\LandData;
 use ree_jp\coral_reef\land\LandService;
 use ree_jp\coral_reef\session\SessionData;
@@ -68,7 +69,7 @@ class LandDetailForm
                         }
                     )
                 );
-            } elseif ($land->xuid != 0) {
+            } elseif ($land->xuid != 0 && self::isLandTakeOverEnabled()) {
                 $form->addElement(new ClosureButton("土地を削除する\n所有者が30日間ログインしていない場合、土地を奪うことができます", null,
                     function () use ($pool, $store, $p, $land) {
                         self::sendLandTakeForm($pool, $store, $p, $land);
@@ -100,8 +101,22 @@ class LandDetailForm
         $p->sendForm($form);
     }
 
+    /**
+     * 土地の奪取（所有者が30日以上ログインしていない土地を他プレイヤーが削除できる機能）が有効か。
+     * plugin_data/CoralReef/config.yml の land_take_over で切り替える。未設定なら従来どおり有効。
+     */
+    static function isLandTakeOverEnabled(): bool
+    {
+        return (bool)CoralReefPlugin::$plugin->getConfig()->get("land_take_over", true);
+    }
+
     private static function sendLandTakeForm(RepositoryPool $pool, StoreHouse $store, Player $p, LandData $land): void
     {
+        if (!self::isLandTakeOverEnabled()) {
+            $p->sendMessage("この機能は現在利用できません");
+            return;
+        }
+
         /** @var AccountStore $accountStore */
         $accountStore = $store->get(AccountStore::class);
 
