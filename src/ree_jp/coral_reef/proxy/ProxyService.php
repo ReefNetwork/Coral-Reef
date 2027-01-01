@@ -54,6 +54,9 @@ class ProxyService
     {
         $pk = new TransferPacket();
         $pk->address = $address;
+        // 5.53 added a typed `reloadWorld` property with no default; leaving it uninitialised
+        // throws in encodePayload() and the transfer packet never leaves the server.
+        $pk->reloadWorld = false;
         $p->sendMessage("サーバーを移動しています");
         $p->getNetworkSession()->sendDataPacket($pk);
         CoralReefPlugin::$plugin->getScheduler()->scheduleDelayedTask(new ClosureTask(
