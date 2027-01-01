@@ -63,6 +63,13 @@ class BonusCodeForm
                     GatyaManager::addTicket($repo, $p->getXuid(), SQLConst::TICKETS_NORMAL, 20);
                 });
                 break;
+            case "2027":
+                self::useCode($repo, $p, $code, function () use ($repo, $p): void {
+                    $p->sendMessage(AccountService::colorFullText("ハッピーニューイヤー2027!!!!!"));
+                    $p->sendMessage(TextFormat::AQUA . "ガチャチケットを" . TextFormat::RED . "10枚" . TextFormat::AQUA . "受け取りました");
+                    GatyaManager::addTicket($repo, $p->getXuid(), SQLConst::TICKETS_NORMAL, 10);
+                });
+                break;
             default:
                 $p->sendMessage("そのコードは存在しません");
         }
