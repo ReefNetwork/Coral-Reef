@@ -42,6 +42,7 @@ use pocketmine\network\mcpe\protocol\BlockActorDataPacket;
 use pocketmine\network\mcpe\protocol\types\CacheableNbt;
 use pocketmine\inventory\ArmorInventory;
 use pocketmine\item\VanillaItems;
+use pocketmine\item\WritableBookBase;
 use pocketmine\nbt\tag\CompoundTag;
 use pocketmine\player\Player;
 use pocketmine\scheduler\ClosureTask;
@@ -343,8 +344,20 @@ class EventListener implements Listener
                 ShopService::showShop($sqlRepo, $p, $this->shopStore, $ev->getBlock()->getPosition());
             }
         }
+        // 書見台は「本を開いて読む」操作を保護しない（誰でも閲覧できる）。
+        // 本を置く・入れ替える（本を手に持って右クリック）と、本を取り出す（左クリック）だけ保護する。
+        if ($ev->getBlock()->getTypeId() === VanillaBlocks::LECTERN()->getTypeId()) {
+            if ($ev->getAction() === PlayerInteractEvent::LEFT_CLICK_BLOCK || $item instanceof WritableBookBase) {
+                if (LandService::protect($this->landStore, $this->accountStore, $p, $ev->getBlock()->getPosition(),
+                    "この書見台から本を出し入れすることはできません")) {
+                    $ev->cancel();
+                }
+            }
+            return;
+        }
+
         if (in_array($ev->getBlock()->getTypeId(),
-            [VanillaBlocks::GRASS()->getTypeId(), VanillaBlocks::DIRT()->getTypeId(), VanillaBlocks::ITEM_FRAME()->getTypeId(), VanillaBlocks::CHEST()->getTypeId(), VanillaBlocks::LECTERN()->getTypeId()])) {
+            [VanillaBlocks::GRASS()->getTypeId(), VanillaBlocks::DIRT()->getTypeId(), VanillaBlocks::ITEM_FRAME()->getTypeId(), VanillaBlocks::CHEST()->getTypeId()])) {
             if (LandService::protect($this->landStore, $this->accountStore, $p, $ev->getBlock()->getPosition(),
                 "このワールドでこのブロックに変更を加えることはできません")) {
                 $ev->cancel();
