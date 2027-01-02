@@ -21,6 +21,7 @@ use bbo51dog\bboform\form\SimpleForm;
 use Closure;
 use Generator;
 use pocketmine\player\Player;
+use pocketmine\Server;
 use pocketmine\utils\TextFormat;
 use pocketmine\world\Position;
 use ree_jp\coral_reef\account\AccountService;
@@ -49,8 +50,17 @@ class MyWarpForm
                 $form->addElement(
                     self::createWarpButton($warp,
                         function (Player $p) use ($warp) {
+                            $worldManager = Server::getInstance()->getWorldManager();
+                            if ($warp->level !== "" && $worldManager->getWorldByName($warp->level) === null) {
+                                // 押されたときだけ、そのワールドを1回だけ読み込みにいく
+                                $worldManager->loadWorld($warp->level);
+                            }
+                            if ($warp->level === "" || $worldManager->getWorldByName($warp->level) === null) {
+                                $p->sendMessage("ワープできませんでした（ワールド「" . $warp->level . "」が読み込まれていません）");
+                                return;
+                            }
                             $p->sendMessage($warp->warpName . "にワープしています...");
-                            AccountService::teleport($p, $warp->pos->getWorld()->getFolderName(), $warp->pos);
+                            AccountService::teleport($p, $warp->level, $warp->pos);
                         }
                     )
                 );
@@ -146,7 +156,7 @@ class MyWarpForm
 
                         yield from $repo->setWarp(new WarpPoint($p->getXuid(), $nameInput->getValue(), CoralReefPlugin::$serverID,
                             new Position($p->getPosition()->getFloorX(), $p->getPosition()->getFloorY(),
-                                $p->getPosition()->getFloorZ(), $p->getWorld())));
+                                $p->getPosition()->getFloorZ(), $p->getWorld()), $p->getWorld()->getFolderName()));
                         $p->sendMessage("ワープ地点を作成しました");
                     });
                     QuestListener::callSubscribedQuest($p->getXuid(), QuestListener::CREATE_WARP_POINT, null);

@@ -21,6 +21,7 @@ use pocketmine\item\VanillaItems;
 use pocketmine\player\Player;
 use pocketmine\Server;
 use pocketmine\utils\TextFormat;
+use pocketmine\world\Position;
 use ree_jp\coral_reef\account\AccountService;
 use ree_jp\coral_reef\account\AccountStore;
 use ree_jp\coral_reef\account\UserAccount;
@@ -113,10 +114,22 @@ class CommonListener implements Listener
         $warps = yield from $repo->getWarps($p->getXuid(), CoralReefPlugin::$serverID);
         foreach ($warps as $warp) {
             if ($warp->warpName != AccountService::autoSaveWarpName()) continue;
-            if ($warp->pos->getWorld()->getFolderName() == "shop") {
+            if ($warp->level == "shop") {
                 Server::getInstance()->dispatchCommand($p, "exe-p wp-view post when-the-shopper-world-is-heavier");
             } else {
-                $p->teleport($warp->pos);
+                $worldManager = Server::getInstance()->getWorldManager();
+                $world = null;
+                if ($warp->level !== "") {
+                    $world = $worldManager->getWorldByName($warp->level);
+                    if ($world === null && $worldManager->loadWorld($warp->level)) {
+                        $world = $worldManager->getWorldByName($warp->level);
+                    }
+                }
+                if ($world === null) {
+                    // ワールドが読めないときは自動復帰しない（null world で鯖を落とさない）
+                    continue;
+                }
+                $p->teleport(Position::fromObject($warp->pos, $world));
             }
         }
     }

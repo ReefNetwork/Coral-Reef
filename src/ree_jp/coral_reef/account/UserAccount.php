@@ -75,7 +75,7 @@ class UserAccount
         $await = [];
         try {
             $await[] = $warpRepo->setWarp(new WarpPoint($p->getXuid(), AccountService::autoSaveWarpName(), CoralReefPlugin::$serverID,
-                new Position($p->getPosition()->getFloorX(), $p->getPosition()->getFloorY(), $p->getPosition()->getFloorZ(), $p->getWorld())));
+                new Position($p->getPosition()->getFloorX(), $p->getPosition()->getFloorY(), $p->getPosition()->getFloorZ(), $p->getWorld()), $p->getWorld()->getFolderName()));
             $await[] = $playerRepo->setPlayerData(PlayerData::create($p));
             $await[] = $userRepo->setUserData($this);
             $await[] = Await::promise(fn($func) => QuestManager::save($sqlRepo, $this->xuid, $func));

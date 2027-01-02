@@ -48,7 +48,7 @@ class MysqlWarpRepo implements WarpRepository
         $pos = $warp->pos;
         yield from Await::promise(
             fn($resolve, $reject) => $this->pool->getConnection()->executeInsert("coral_reef.warp.create", ["xuid" => intval($warp->xuid),
-                "name" => $warp->warpName, "server" => $warp->server, "level" => $pos->getWorld()->getFolderName(),
+                "name" => $warp->warpName, "server" => $warp->server, "level" => $warp->level,
                 "x" => $pos->getFloorX(), "y" => $pos->getFloorY(), "z" => $pos->getFloorZ()], $resolve, $reject));
     }
 
@@ -73,8 +73,11 @@ class MysqlWarpRepo implements WarpRepository
     {
         $warps = [];
         foreach ($data as $warpRaw) {
+            // 未読込のワールド名なら getWorldByName() は null を返す。
+            // Position の world は null のままにしておき、ワールド名（level）を別に持たせる。
+            // 使う側は pos->getWorld() を呼ばず、level から引き直すこと（null world で鯖が落ちる）。
             $warps[] = new WarpPoint(strval($warpRaw["xuid"]), $warpRaw["name"], $warpRaw["server"], new Position($warpRaw["x"], $warpRaw["y"], $warpRaw["z"],
-                Server::getInstance()->getWorldManager()->getWorldByName($warpRaw["level"])));
+                Server::getInstance()->getWorldManager()->getWorldByName($warpRaw["level"])), $warpRaw["level"]);
         }
         return $warps;
     }
