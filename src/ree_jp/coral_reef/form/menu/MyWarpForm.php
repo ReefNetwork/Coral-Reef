@@ -45,6 +45,9 @@ class MyWarpForm
                 ->setText("自分だけのワープ地点を設定できます");
             foreach ($warps as $warp) {
                 if (str_starts_with($warp->warpName, "[auto-save]")) continue;
+                // ワールドが読めなかった地点はボタンにしない
+                // （押した瞬間に Position::getWorld() で鯖が落ちるのを防ぐ）
+                if (!$warp->pos->isValid()) continue;
 
                 $form->addElement(
                     self::createWarpButton($warp,
