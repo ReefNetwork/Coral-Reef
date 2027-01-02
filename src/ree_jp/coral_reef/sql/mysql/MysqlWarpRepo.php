@@ -71,19 +71,12 @@ class MysqlWarpRepo implements WarpRepository
 
     private function setWarpPointModels(array $data): array
     {
-        $worldManager = Server::getInstance()->getWorldManager();
         $warps = [];
         foreach ($data as $warpRaw) {
-            // ワープ先のワールドがまだ読まれていないと getWorldByName() は null を返す。
-            // null のまま Position を作ると、メニューでボタンを押した瞬間に
-            // Position::getWorld() が AssumptionFailedError を投げて鯖ごと落ちる。
-            $level = $warpRaw["level"];
-            $world = $worldManager->getWorldByName($level);
-            if ($world === null && $worldManager->loadWorld($level)) {
-                $world = $worldManager->getWorldByName($level);
-            }
+            // 未読込のワールド名なら getWorldByName() は null を返す。
+            // その Position をそのまま使うと鯖が落ちるので、MyWarpForm 側で弾いている。
             $warps[] = new WarpPoint(strval($warpRaw["xuid"]), $warpRaw["name"], $warpRaw["server"], new Position($warpRaw["x"], $warpRaw["y"], $warpRaw["z"],
-                $world));
+                Server::getInstance()->getWorldManager()->getWorldByName($warpRaw["level"])));
         }
         return $warps;
     }
