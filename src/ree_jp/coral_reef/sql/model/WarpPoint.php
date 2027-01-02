@@ -15,7 +15,7 @@ use pocketmine\world\Position;
 
 class WarpPoint
 {
-    public function __construct(public string $xuid, public string $warpName, public string $server, public Position $pos)
+    public function __construct(public string $xuid, public string $warpName, public string $server, public Position $pos, public string $level)
     {
     }
 }
